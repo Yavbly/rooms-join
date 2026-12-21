@@ -1,5 +1,30 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rooms — Join</title>
+<script>
+// GitHub Pages serves this file for /join.html?code=...
+// For /join/<code> links, also add a 404.html redirect (see 404.html in this folder).
+(function () {
+  var path = location.pathname || '';
+  var m = path.match(/\/join\/([^/]+)/i);
+  if (m) {
+    var code = decodeURIComponent(m[1]);
+    location.replace((location.origin + location.pathname.replace(/\/join\/.*$/i, '/join.html')) + '?code=' + encodeURIComponent(code));
+    return;
+  }
+  var params = new URLSearchParams(location.search);
+  var c = params.get('code');
+  if (c) {
+    // keep as-is; index logic handles ?code= on same page via redirect below
+    location.replace('index.html?code=' + encodeURIComponent(c));
+  } else {
+    location.replace('index.html');
+  }
+})();
+</script>
+</head><body></body></html>
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MineDed Rooms — Join</title>
 <script>
 // GitHub Pages serves this file for /join.html?code=...
