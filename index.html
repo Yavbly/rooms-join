@@ -3,6 +3,179 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rooms</title>
+  <meta name="color-scheme" content="dark" />
+  <style>
+    :root {
+      --bg: #0f1216;
+      --panel: #171b22;
+      --line: rgba(255,255,255,.08);
+      --text: #eef3f8;
+      --muted: #9aa6b5;
+      --accent: #8db600;
+      --accent2: #b7dd45;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(900px 500px at 20% -10%, rgba(141,182,0,.18), transparent 60%),
+        radial-gradient(700px 400px at 100% 0%, rgba(141,182,0,.08), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .card {
+      width: min(680px, 100%);
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent2);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(141,182,0,.12); }
+    h1 { margin: 0 0 10px; font-size: clamp(28px, 5vw, 42px); line-height: 1.05; }
+    p { margin: 0; color: var(--muted); line-height: 1.6; }
+    .code-wrap {
+      margin: 24px 0;
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(0,0,0,.22);
+      border: 1px solid rgba(141,182,0,.25);
+    }
+    .label { font-size: 12px; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .06em; }
+    .code {
+      font-size: clamp(28px, 7vw, 48px);
+      font-weight: 800;
+      letter-spacing: .06em;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: rgba(255,255,255,.16); }
+    .btn.primary {
+      background: rgba(141,182,0,.18);
+      border-color: rgba(141,182,0,.45);
+      color: #f4ffd0;
+    }
+    .hint { margin-top: 18px; font-size: 13px; color: var(--muted); }
+    .status { margin-top: 10px; min-height: 1.2em; font-size: 13px; color: var(--accent2); }
+    .small { font-size: 12px; color: #7f8a98; margin-top: 18px; }
+    code.inline { background: rgba(255,255,255,.06); padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="eyebrow"><span class="dot"></span>Rooms</div>
+    <h1>Приглашение в комнату</h1>
+    <p>Открой комнату в приложении или скопируй код и вставь его вручную.</p>
+
+    <div class="code-wrap">
+      <div class="label">Код комнаты</div>
+      <div class="code" id="code">—</div>
+    </div>
+
+    <div class="actions">
+      <a class="btn primary" id="openBtn" href="#">Открыть в Rooms</a>
+      <button class="btn" id="copyBtn" type="button">Скопировать код</button>
+    </div>
+
+    <div class="status" id="status"></div>
+    <p class="hint">Если приложение не открылось автоматически, скопируй код и вставь его в поле входа в rooms.</p>
+    <p class="small">Deep link: <code class="inline" id="deeplink">rooms://join/...</code></p>
+  </main>
+
+  <script>
+    function normalizeCode(raw) {
+      const compact = (raw || '')
+        .trim()
+        .replace(/^\/+|\/+$/g, '')
+        .split(/[?#]/)[0]
+        .replace(/[-\s]/g, '')
+        .toUpperCase();
+      if (!/^[A-Z0-9]{8}$/.test(compact)) return null;
+      return compact.slice(0, 4) + '-' + compact.slice(4);
+    }
+
+    function codeFromLocation() {
+      const path = window.location.pathname || '';
+      // supports /join/ABCD-1234 and /join.html?code=ABCD-1234
+      const m = path.match(/\/join\/([^/]+)/i);
+      if (m) return normalizeCode(decodeURIComponent(m[1]));
+      const params = new URLSearchParams(window.location.search);
+      return normalizeCode(params.get('code') || '');
+    }
+
+    const code = codeFromLocation();
+    const codeEl = document.getElementById('code');
+    const openBtn = document.getElementById('openBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const statusEl = document.getElementById('status');
+    const deepEl = document.getElementById('deeplink');
+
+    if (code) {
+      const deep = 'rooms://join/' + code;
+      codeEl.textContent = code;
+      openBtn.href = deep;
+      deepEl.textContent = deep;
+      // Try to open app automatically on real join links.
+      if (/\/join\//i.test(window.location.pathname)) {
+        setTimeout(() => { window.location.href = deep; }, 250);
+      }
+    } else {
+      codeEl.textContent = 'Код не найден';
+      openBtn.classList.remove('primary');
+      openBtn.style.opacity = '.6';
+      openBtn.style.pointerEvents = 'none';
+      deepEl.textContent = 'rooms://join/<CODE>';
+      statusEl.textContent = 'Открой ссылку вида /join/ABCD-1234 или /join.html?code=ABCD-1234';
+    }
+
+    copyBtn.addEventListener('click', async () => {
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        statusEl.textContent = 'Код скопирован.';
+      } catch {
+        statusEl.textContent = 'Не удалось скопировать автоматически. Скопируй код вручную.';
+      }
+    });
+  </script>
+</body>
+</html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MineDed Rooms</title>
   <meta name="color-scheme" content="dark" />
   <style>
