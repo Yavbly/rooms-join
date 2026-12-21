@@ -30,6 +30,181 @@
       font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
     .card {
+      width: min(720px, 100%);
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent2);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(141,182,0,.12); }
+    h1 { margin: 0 0 10px; font-size: clamp(28px, 5vw, 42px); line-height: 1.05; }
+    p { margin: 0; color: var(--muted); line-height: 1.6; }
+    .code-wrap {
+      margin: 24px 0;
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(0,0,0,.22);
+      border: 1px solid rgba(141,182,0,.25);
+    }
+    .label { font-size: 12px; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .06em; }
+    .code {
+      font-size: clamp(22px, 5vw, 40px);
+      font-weight: 800;
+      letter-spacing: .04em;
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+      line-height: 1.2;
+    }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: rgba(255,255,255,.16); }
+    .btn.primary {
+      background: rgba(141,182,0,.18);
+      border-color: rgba(141,182,0,.45);
+      color: #f4ffd0;
+    }
+    .hint { margin-top: 18px; font-size: 13px; color: var(--muted); }
+    .status { margin-top: 10px; min-height: 1.2em; font-size: 13px; color: var(--accent2); }
+    .small { font-size: 12px; color: #7f8a98; margin-top: 18px; }
+    code.inline { background: rgba(255,255,255,.06); padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="eyebrow"><span class="dot"></span>Rooms</div>
+    <h1>Приглашение в комнату</h1>
+    <p>Скопируй код и вставь его в Rooms (Porthole), чтобы подключиться.</p>
+
+    <div class="code-wrap">
+      <div class="label">Код комнаты</div>
+      <div class="code" id="code">—</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="copyBtn" type="button">Скопировать код</button>
+      <button class="btn" id="copyLinkBtn" type="button">Скопировать ссылку</button>
+    </div>
+
+    <div class="status" id="status"></div>
+    <p class="hint">Открой Rooms и вставь этот код в поле подключения. Ссылка на эту страницу тоже работает как приглашение.</p>
+    <p class="small">Код: <code class="inline" id="raw">...</code></p>
+  </main>
+
+  <script>
+    function normalizeCode(raw) {
+      const v = (raw || '').trim().replace(/^\/+|\/+$/g, '');
+      if (!v) return null;
+      // Old ABCD-1234 format
+      const compact = v.replace(/[-\s]/g, '').toUpperCase();
+      if (/^[A-Z0-9]{8}$/.test(compact)) return compact.slice(0, 4) + '-' + compact.slice(4);
+      // Porthole share codes: short tokens, peer:..., lobby:..., access codes
+      return v;
+    }
+
+    function codeFromLocation() {
+      const path = window.location.pathname || '';
+      const m = path.match(/\/join\/([^/?#]+)/i);
+      if (m) return normalizeCode(decodeURIComponent(m[1]));
+      const params = new URLSearchParams(window.location.search);
+      return normalizeCode(params.get('code') || '');
+    }
+
+    const code = codeFromLocation();
+    const codeEl = document.getElementById('code');
+    const copyBtn = document.getElementById('copyBtn');
+    const copyLinkBtn = document.getElementById('copyLinkBtn');
+    const statusEl = document.getElementById('status');
+    const rawEl = document.getElementById('raw');
+
+    if (code) {
+      codeEl.textContent = code;
+      rawEl.textContent = code;
+    } else {
+      codeEl.textContent = 'Код не найден';
+      rawEl.textContent = '—';
+      statusEl.textContent = 'Открой ссылку вида /join/<CODE>';
+      copyBtn.disabled = true;
+      copyLinkBtn.disabled = true;
+      copyBtn.style.opacity = '.6';
+      copyLinkBtn.style.opacity = '.6';
+    }
+
+    async function copyText(text, ok) {
+      try {
+        await navigator.clipboard.writeText(text);
+        statusEl.textContent = ok;
+      } catch {
+        statusEl.textContent = 'Не удалось скопировать автоматически. Скопируй вручную.';
+      }
+    }
+
+    copyBtn.addEventListener('click', async () => {
+      if (!code) return;
+      await copyText(code, 'Код скопирован.');
+    });
+    copyLinkBtn.addEventListener('click', async () => {
+      if (!code) return;
+      await copyText(window.location.href, 'Ссылка скопирована.');
+    });
+  </script>
+</body>
+</html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rooms</title>
+  <meta name="color-scheme" content="dark" />
+  <style>
+    :root {
+      --bg: #0f1216;
+      --panel: #171b22;
+      --line: rgba(255,255,255,.08);
+      --text: #eef3f8;
+      --muted: #9aa6b5;
+      --accent: #8db600;
+      --accent2: #b7dd45;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(900px 500px at 20% -10%, rgba(141,182,0,.18), transparent 60%),
+        radial-gradient(700px 400px at 100% 0%, rgba(141,182,0,.08), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .card {
       width: min(680px, 100%);
       background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
       border: 1px solid var(--line);
