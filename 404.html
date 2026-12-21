@@ -1,0 +1,23 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redirecting…</title>
+<script>
+// GitHub Pages SPA-style redirect for /join/<CODE> paths.
+(function () {
+  var l = window.location;
+  var path = l.pathname || '';
+  var m = path.match(/^(.*)\/join\/([^/?#]+)\/?$/i);
+  if (m) {
+    var base = m[1] || '';
+    var code = m[2];
+    l.replace(l.origin + base + '/join.html?code=' + encodeURIComponent(code) + l.search + l.hash);
+    return;
+  }
+  // Fallback to home
+  var parts = path.split('/').filter(Boolean);
+  // project pages: keep first segment as repo base
+  var basePath = parts.length > 0 ? '/' + parts[0] + '/' : '/';
+  l.replace(l.origin + basePath);
+})();
+</script>
+</head><body></body></html>
